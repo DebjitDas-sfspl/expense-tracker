@@ -1,50 +1,61 @@
 
+from sqlalchemy.orm import Session
+
 from app.models.expense import Expense
+from app.schemas.expense import ExpenseCreate, ExpenseUpdate
 
 
-# In-memory storage
-expenses = {}
+# CREATE
+def create_expense(db: Session, expense: ExpenseCreate):
+    db_expense = Expense(**expense.model_dump())
 
-# Auto-increment ID
-next_id = 1
+    db.add(db_expense)
+    db.commit()
+    db.refresh(db_expense)
 
-
-def create_expense(expense: Expense):
-    global next_id
-
-    expense_data = expense.model_dump()
-
-    expense_data["id"] = next_id
-
-    expenses[next_id] = expense_data
-
-    next_id += 1
-
-    return expense_data
+    return db_expense
 
 
-def get_all_expenses():
-    return list(expenses.values())
+# READ ALL
+def get_all_expenses(db: Session):
+    return db.query(Expense).all()
 
 
-def get_expense_by_id(expense_id: int):
-    return expenses.get(expense_id)
+# READ BY ID
+def get_expense_by_id(db: Session, expense_id: int):
+    return db.get(Expense, expense_id)
 
 
-def update_expense(expense_id: int, expense: Expense):
-    if expense_id not in expenses:
+# UPDATE
+def update_expense(
+    db: Session,
+    expense_id: int,
+    expense: ExpenseUpdate
+):
+    db_expense = db.get(Expense, expense_id)
+
+    if db_expense is None:
         return None
 
     expense_data = expense.model_dump()
-    expense_data["id"] = expense_id
 
-    expenses[expense_id] = expense_data
+    for key, value in expense_data.items():
+        setattr(db_expense, key, value)
 
-    return expense_data
+    db.commit()
+    db.refresh(db_expense)
+
+    return db_expense
 
 
-def delete_expense(expense_id: int):
-    if expense_id not in expenses:
-        return None
+# DELETE
+def delete_expense(db: Session, expense_id: int):
+    db_expense = db.get(Expense, expense_id)
 
-    return expenses.pop(expense_id)
+    if db_expense is None:
+        return False
+
+    db.delete(db_expense)
+    db.commit()
+
+    return True

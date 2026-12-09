@@ -1,10 +1,43 @@
 
-from pydantic import BaseModel, Field
+from decimal import Decimal
+
+from sqlalchemy import String, Numeric, Boolean
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
 
 
-class Expense(BaseModel):
-    title: str = Field(min_length=3, max_length=100)
-    amount: float = Field(gt=0)
-    category: str
-    description: str | None = None
-    is_paid: bool = False
+class Expense(Base):
+
+    __tablename__ = "expenses"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+        #index=True
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2),
+        nullable=False
+    )
+
+    category: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
+
+    is_paid: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
