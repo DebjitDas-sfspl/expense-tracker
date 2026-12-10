@@ -1,14 +1,25 @@
 
 from fastapi import APIRouter, HTTPException, status, Depends
-from sqlalchemy.orm import Session
 
-from app.db.database import get_db
 from app.schemas.expense import (
     ExpenseCreate,
     ExpenseUpdate,
     ExpenseResponse
 )
-from app.services import expense_services
+
+from app.api.dependencies import (
+    get_create_expense_use_case,
+    get_expense_use_case,
+    get_all_expenses_use_case,
+    get_update_expense_use_case,
+    get_delete_expense_use_case
+)
+
+from app.application.use_cases.create_expense import CreateExpenseUseCase
+from app.application.use_cases.get_expense import GetExpenseUseCase
+from app.application.use_cases.get_all_expenses import GetAllExpensesUseCase
+from app.application.use_cases.update_expense import UpdateExpenseUseCase
+from app.application.use_cases.delete_expense import DeleteExpenseUseCase
 
 
 router = APIRouter(prefix="/expenses", tags=["Expenses"])
@@ -22,9 +33,11 @@ router = APIRouter(prefix="/expenses", tags=["Expenses"])
 )
 def create_expense(
     expense: ExpenseCreate,
-    db: Session = Depends(get_db)
+    use_case: CreateExpenseUseCase = Depends(
+        get_create_expense_use_case
+    )
 ):
-    return expense_services.create_expense(db, expense)
+    return use_case.execute(**expense.model_dump())
 
 
 # GET ALL EXPENSES
@@ -32,8 +45,12 @@ def create_expense(
     "/",
     response_model=list[ExpenseResponse]
 )
-def get_all_expenses(db: Session = Depends(get_db)):
-    return expense_service.get_all_expenses(db)
+def get_all_expenses(
+    use_case: GetAllExpensesUseCase = Depends(
+        get_all_expenses_use_case
+    )
+):
+    return use_case.execute()
 
 
 # GET EXPENSE BY ID
@@ -43,9 +60,11 @@ def get_all_expenses(db: Session = Depends(get_db)):
 )
 def get_expense(
     expense_id: int,
-    db: Session = Depends(get_db)
+    use_case: GetExpenseUseCase = Depends(
+        get_expense_use_case
+    )
 ):
-    expense = expense_service.get_expense_by_id(db, expense_id)
+    expense = use_case.execute(expense_id)
 
     if expense is None:
         raise HTTPException(
@@ -64,10 +83,13 @@ def get_expense(
 def update_expense(
     expense_id: int,
     expense: ExpenseUpdate,
-    db: Session = Depends(get_db)
+    use_case: UpdateExpenseUseCase = Depends(
+        get_update_expense_use_case
+    )
 ):
-    updated_expense = expense_service.update_expense(
-        db, expense_id, expense
+    updated_expense = use_case.execute(
+        expense_id=expense_id,
+        **expense.model_dump()
     )
 
     if updated_expense is None:
@@ -83,9 +105,11 @@ def update_expense(
 @router.delete("/{expense_id}")
 def delete_expense(
     expense_id: int,
-    db: Session = Depends(get_db)
+    use_case: DeleteExpenseUseCase = Depends(
+        get_delete_expense_use_case
+    )
 ):
-    deleted = expense_service.delete_expense(db, expense_id)
+    deleted = use_case.execute(expense_id)
 
     if not deleted:
         raise HTTPException(

@@ -8,6 +8,7 @@ from alembic import context
 from app.db.database import engine #Gives Alembic your PostgreSQL connection configuration
 from app.db.base import Base #Provides the SQLAlchemy model registry
 from app.models import expense #Loads your Expense model so Alembic can discover it
+from app.models import users
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

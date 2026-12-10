@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.api.expenses import router as expense_router
+from app.api.auth import router as auth_router
 
 app = FastAPI(
     title="Expense Tracker API",
@@ -8,3 +9,4 @@ app = FastAPI(
 )
 
 app.include_router(expense_router)
+app.include_router(auth_router, prefix="/api")

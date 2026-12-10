@@ -1,7 +1,7 @@
 
 from decimal import Decimal
 
-from sqlalchemy import String, Numeric, Boolean
+from sqlalchemy import String, Numeric, Boolean, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -40,4 +40,9 @@ class Expense(Base):
         Boolean,
         default=False,
         nullable=False
+    )
+
+    user_id: Mapped[int] = mapped_column(
+    ForeignKey("users.id"),
+    nullable=True
     )
