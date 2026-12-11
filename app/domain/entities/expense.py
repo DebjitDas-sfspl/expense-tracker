@@ -5,6 +5,7 @@ from decimal import Decimal
 @dataclass
 class Expense:
     id: int | None
+    user_id: int
     title: str
     amount: Decimal
     category: str

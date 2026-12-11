@@ -17,6 +17,7 @@ class SQLAlchemyExpenseRepository(ExpenseRepository):
     def _to_domain(db_expense: ExpenseModel) -> DomainExpense:
         return DomainExpense(
             id=db_expense.id,
+            user_id=db_expense.user_id,
             title=db_expense.title,
             amount=db_expense.amount,
             category=db_expense.category,
@@ -28,6 +29,7 @@ class SQLAlchemyExpenseRepository(ExpenseRepository):
     def create(self, expense: DomainExpense) -> DomainExpense:
 
         db_expense = ExpenseModel(
+            user_id=expense.user_id,
             title=expense.title,
             amount=expense.amount,
             category=expense.category,
@@ -42,7 +44,12 @@ class SQLAlchemyExpenseRepository(ExpenseRepository):
         return self._to_domain(db_expense)
 
     # READ BY ID
-    def get_by_id(self, expense_id: int) -> DomainExpense | None:
+    def get_by_id(self, expense_id: int, user_id: int) -> DomainExpense | None:
+        
+        statement = select(ExpenseModel).where(
+        ExpenseModel.id == expense_id,
+        ExpenseModel.user_id == user_id
+        )
 
         db_expense = self.db.get(ExpenseModel, expense_id)
 
@@ -52,20 +59,32 @@ class SQLAlchemyExpenseRepository(ExpenseRepository):
         return self._to_domain(db_expense)
 
     # READ ALL
-    def get_all(self) -> list[DomainExpense]:
+    def get_all(self, user_id: int) -> list[DomainExpense]:
 
-        statement = select(ExpenseModel)
-        result = self.db.scalars(statement).all()
+        statement = select(ExpenseModel).where(
+        ExpenseModel.user_id == user_id
+        )
+        db_expenses = self.db.execute(statement).scalars().all()
+
 
         return [
             self._to_domain(expense)
-            for expense in result
+            for expense in db_expenses
         ]
 
     # UPDATE
-    def update(self, expense: DomainExpense) -> DomainExpense | None:
+    def update(
+        self,
+        expense: DomainExpense,
+        user_id: int
+    ) -> DomainExpense | None:
 
-        db_expense = self.db.get(ExpenseModel, expense.id)
+        statement = select(ExpenseModel).where(
+            ExpenseModel.id == expense.id,
+            ExpenseModel.user_id == user_id
+        )
+
+        db_expense = self.db.execute(statement).scalar_one_or_none()
 
         if db_expense is None:
             return None
@@ -82,9 +101,14 @@ class SQLAlchemyExpenseRepository(ExpenseRepository):
         return self._to_domain(db_expense)
 
     # DELETE
-    def delete(self, expense_id: int) -> bool:
+    def delete(self, expense_id: int, user_id: int) -> bool:
 
-        db_expense = self.db.get(ExpenseModel, expense_id)
+        statement = select(ExpenseModel).where(
+        ExpenseModel.id == expense_id,
+        ExpenseModel.user_id == user_id
+    )
+
+        db_expense = self.db.execute(statement).scalar_one_or_none()
 
         if db_expense is None:
             return False

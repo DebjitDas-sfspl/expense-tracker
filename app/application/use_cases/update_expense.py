@@ -13,6 +13,7 @@ class UpdateExpenseUseCase:
     def execute(
         self,
         expense_id: int,
+        user_id: int,
         title: str,
         amount: Decimal,
         category: str,
@@ -22,6 +23,7 @@ class UpdateExpenseUseCase:
 
         expense = Expense(
             id=expense_id,
+            user_id=user_id,
             title=title,
             amount=amount,
             category=category,
@@ -29,4 +31,4 @@ class UpdateExpenseUseCase:
             is_paid=is_paid
         )
 
-        return self.repository.update(expense)
+        return self.repository.update(expense, user_id)

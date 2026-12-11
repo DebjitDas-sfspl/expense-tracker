@@ -12,6 +12,7 @@ class CreateExpenseUseCase:
 
     def execute(
         self,
+        user_id: int,
         title: str,
         amount: Decimal,
         category: str,
@@ -21,6 +22,7 @@ class CreateExpenseUseCase:
 
         expense = Expense(
             id=None,
+            user_id=user_id,
             title=title,
             amount=amount,
             category=category,

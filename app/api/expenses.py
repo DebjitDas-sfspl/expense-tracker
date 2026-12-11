@@ -8,12 +8,15 @@ from app.schemas.expense import (
 )
 
 from app.api.dependencies import (
+    get_current_user,
     get_create_expense_use_case,
     get_expense_use_case,
     get_all_expenses_use_case,
     get_update_expense_use_case,
     get_delete_expense_use_case
 )
+
+from app.domain.entities.user import User
 
 from app.application.use_cases.create_expense import CreateExpenseUseCase
 from app.application.use_cases.get_expense import GetExpenseUseCase
@@ -33,11 +36,15 @@ router = APIRouter(prefix="/expenses", tags=["Expenses"])
 )
 def create_expense(
     expense: ExpenseCreate,
+    current_user: User = Depends(get_current_user),
     use_case: CreateExpenseUseCase = Depends(
         get_create_expense_use_case
     )
 ):
-    return use_case.execute(**expense.model_dump())
+    return use_case.execute(
+        user_id=current_user.id,
+        **expense.model_dump()
+    )
 
 
 # GET ALL EXPENSES
@@ -46,11 +53,12 @@ def create_expense(
     response_model=list[ExpenseResponse]
 )
 def get_all_expenses(
+    current_user: User = Depends(get_current_user),
     use_case: GetAllExpensesUseCase = Depends(
         get_all_expenses_use_case
     )
 ):
-    return use_case.execute()
+    return use_case.execute(user_id=current_user.id)
 
 
 # GET EXPENSE BY ID
@@ -60,11 +68,15 @@ def get_all_expenses(
 )
 def get_expense(
     expense_id: int,
+    current_user: User = Depends(get_current_user),
     use_case: GetExpenseUseCase = Depends(
         get_expense_use_case
     )
 ):
-    expense = use_case.execute(expense_id)
+    expense = use_case.execute(
+        expense_id=expense_id,
+        user_id=current_user.id
+    )
 
     if expense is None:
         raise HTTPException(
@@ -83,12 +95,14 @@ def get_expense(
 def update_expense(
     expense_id: int,
     expense: ExpenseUpdate,
+    current_user: User = Depends(get_current_user),
     use_case: UpdateExpenseUseCase = Depends(
         get_update_expense_use_case
     )
 ):
     updated_expense = use_case.execute(
         expense_id=expense_id,
+        user_id=current_user.id,
         **expense.model_dump()
     )
 
@@ -105,11 +119,15 @@ def update_expense(
 @router.delete("/{expense_id}")
 def delete_expense(
     expense_id: int,
+    current_user: User = Depends(get_current_user),
     use_case: DeleteExpenseUseCase = Depends(
         get_delete_expense_use_case
     )
 ):
-    deleted = use_case.execute(expense_id)
+    deleted = use_case.execute(
+        expense_id=expense_id,
+        user_id=current_user.id
+    )
 
     if not deleted:
         raise HTTPException(

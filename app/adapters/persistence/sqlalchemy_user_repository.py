@@ -17,7 +17,8 @@ class SQLAlchemyUserRepository(UserRepository):
         return DomainUser(
             id=db_user.id,
             email=db_user.email,
-            is_active=db_user.is_active
+            is_active=db_user.is_active,
+            hashed_password=db_user.hashed_password
         )
 
     def get_by_email(self, email: str) -> DomainUser | None:
@@ -27,6 +28,15 @@ class SQLAlchemyUserRepository(UserRepository):
         )
 
         db_user = self.db.scalars(statement).first()
+
+        if db_user is None:
+            return None
+
+        return self._to_domain(db_user)
+
+    def get_by_id(self, user_id: int) -> DomainUser | None:
+
+        db_user = self.db.get(UserModel, user_id)
 
         if db_user is None:
             return None

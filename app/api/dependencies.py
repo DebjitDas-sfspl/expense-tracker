@@ -1,9 +1,12 @@
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
+from fastapi import Depends, HTTPException, status
 
 from app.db.database import get_db
-
+from fastapi.security import OAuth2PasswordBearer
+from jwt.exceptions import InvalidTokenError
+from app.core.security import decode_access_token
 from app.adapters.persistence.sqlalchemy_expense_repository import (
     SQLAlchemyExpenseRepository
 )
@@ -19,6 +22,13 @@ from app.adapters.persistence.sqlalchemy_user_repository import (
 
 from app.application.use_cases.register_user import (
     RegisterUserUseCase
+)
+from app.domain.entities.user import User
+
+from app.application.use_cases.login_user import LoginUserUseCase
+
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/auth/login"
 )
 
 def get_create_expense_use_case(
@@ -62,3 +72,43 @@ def get_register_user_use_case(
     repository = SQLAlchemyUserRepository(db)
 
     return RegisterUserUseCase(repository)
+
+def get_login_user_use_case(
+    db: Session = Depends(get_db)
+) -> LoginUserUseCase:
+
+    repository = SQLAlchemyUserRepository(db)
+
+    return LoginUserUseCase(repository)
+
+    
+def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+) -> User:
+
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"}
+    )
+
+    try:
+        payload = decode_access_token(token)
+        user_id = payload.get("sub")
+
+        if user_id is None:
+            raise credentials_exception
+
+        user_id = int(user_id)
+
+    except (InvalidTokenError, ValueError, TypeError):
+        raise credentials_exception
+
+    repository = SQLAlchemyUserRepository(db)
+    user = repository.get_by_id(user_id)
+
+    if user is None or not user.is_active:
+        raise credentials_exception
+
+    return user
