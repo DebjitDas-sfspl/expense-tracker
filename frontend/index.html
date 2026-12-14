@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f7f5" />
+  <title>Moneta — Expense tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { ink: '#17231f', muted: '#78837d', paper: '#f6f7f5', leaf: '#2f7058', mint: '#e6f1eb', line: '#e8ebe7' }, fontFamily: { sans: ['DM Sans', 'sans-serif'], display: ['Manrope', 'sans-serif'] }, boxShadow: { soft: '0 12px 40px rgba(24, 44, 35, .06)' } } } };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-paper text-ink antialiased">
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <main id="authView" class="auth-shell hidden">
+    <section class="auth-brand">
+      <div class="brand-mark">m</div>
+      <p class="eyebrow">A calmer way to spend</p>
+      <h1>Make room for<br><span>what matters.</span></h1>
+      <p class="auth-copy">A clear view of your money, one thoughtful choice at a time.</p>
+      <div class="auth-orbit"><span>✳</span><i></i><b></b></div>
+      <p class="auth-foot">Your finances, in good company.</p>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-mobile-mark"><div class="brand-mark">m</div></div>
+      <div class="auth-form-wrap">
+        <p class="eyebrow text-leaf">WELCOME TO MONETA</p>
+        <h2 id="authTitle">Welcome back</h2>
+        <p id="authSubtitle" class="text-muted mt-2">Sign in to pick up where you left off.</p>
+        <form id="authForm" class="mt-8 space-y-4">
+          <label class="field-label">Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+          <label class="field-label">Password<input name="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required /></label>
+          <button class="btn-primary w-full mt-2" id="authSubmit">Sign in <span>→</span></button>
+        </form>
+        <p class="auth-toggle"><span id="authToggleText">New to Moneta?</span> <button id="authToggle" type="button">Create an account</button></p>
+        <p class="auth-note">By continuing, you agree to keep your money plans yours.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">m</span><span>moneta<span class="brand-dot">.</span></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-item" data-page="transactions"><span class="nav-icon">↔</span> Transactions</button>
+        <button class="nav-item" data-page="budgets"><span class="nav-icon">◎</span> Budgets</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><span class="tip-spark">✳</span><p class="tip-title">Small steps add up.</p><p>Build a habit of checking in with your money.</p></div>
+        <button id="settingsButton" class="nav-item"><span class="nav-icon">⚙</span> Settings</button>
+        <div class="profile-row"><div class="avatar" id="avatarInitial">M</div><div class="profile-meta"><strong id="profileEmail">Your account</strong><span>Personal workspace</span></div><button id="logoutButton" class="logout-button" title="Sign out" aria-label="Sign out">↗</button></div>
+      </div>
+    </aside>
+
+    <section class="main-column">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">m</span><b>moneta<span class="brand-dot">.</span></b></div><div class="breadcrumb">Workspace <span>/</span> <b id="breadcrumbPage">Overview</b></div><div class="top-actions"><div class="date-chip"><span>◷</span><span id="todayLabel"></span></div><button id="topAddButton" class="btn-primary top-add"><span>＋</span> Add expense</button><button id="mobileMenu" class="mobile-menu" aria-label="Open menu">☰</button></div></header>
+      <div class="content-wrap">
+        <section id="overviewPage" class="page-section">
+          <div class="page-heading"><div><p class="eyebrow">YOUR FINANCIAL SNAPSHOT</p><h1>Good to see you<span class="heading-period">.</span></h1><p class="subheading">Here’s what’s happening with your money this month.</p></div><button id="headingAddButton" class="btn-primary heading-add">＋ <span>New expense</span></button></div>
+          <div class="stats-grid">
+            <article class="stat-card featured"><div class="stat-top"><span>This month’s spending</span><span class="stat-icon pale">↗</span></div><div class="stat-value" id="monthTotal">—</div><div class="stat-foot"><span class="stat-pill" id="monthChange">Monthly overview</span><span class="stat-caption">across all categories</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Transactions</span><span class="stat-icon lavender">↔</span></div><div class="stat-value" id="transactionCount">—</div><div class="stat-foot"><span class="stat-caption">recorded this month</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Average per day</span><span class="stat-icon peach">⌁</span></div><div class="stat-value" id="dailyAverage">—</div><div class="stat-foot"><span class="stat-caption">your daily pace this month</span></div></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="panel spending-panel"><div class="panel-heading"><div><h2>Spending overview</h2><p>Where your money went this month</p></div><span class="period-tag" id="overviewPeriod"></span></div><div class="chart-area"><div class="chart-y"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div class="chart-main"><div class="chart-grid"><i></i><i></i><i></i><i></i><i></i></div><div class="donut-wrap"><div class="donut" id="donutChart"><div class="donut-center"><strong id="donutTotal">—</strong><span>total spent</span></div></div></div><div class="chart-legend" id="chartLegend"><div class="empty-chart">Add an expense to see your breakdown.</div></div></div></div></article>
+            <article class="panel recent-panel"><div class="panel-heading"><div><h2>Recent transactions</h2><p>Your latest activity</p></div><button class="text-link" data-goto="transactions">See all <span>→</span></button></div><div id="recentList" class="recent-list"></div></article>
+          </div>
+          <div class="panel budget-preview"><div class="panel-heading"><div><h2>Monthly budgets</h2><p>A little structure goes a long way</p></div><button class="text-link" data-goto="budgets">Manage budgets <span>→</span></button></div><div id="budgetPreview" class="budget-preview-content"></div></div>
+        </section>
+        <section id="transactionsPage" class="page-section hidden"><div class="page-heading"><div><p class="eyebrow">YOUR MONEY, IN MOTION</p><h1>Transactions<span class="heading-period">.</span></h1><p class="subheading">Every little detail, all in one place.</p></div><button id="transactionAddButton" class="btn-primary">＋ <span>New expense</span></button></div><div class="panel table-panel"><div class="filter-row"><div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search transactions" /></div><select id="monthFilter" class="select-control"><option value="current">This month</option><option value="all">All time</option></select><button id="refreshButton" class="icon-button" title="Refresh">↻</button></div><div class="table-scroll"><table><thead><tr><th>DESCRIPTION</th><th>CATEGORY</th><th>DATE</th><th>STATUS</th><th class="text-right">AMOUNT</th><th></th></tr></thead><tbody id="transactionRows"></tbody></table></div><div id="transactionEmpty" class="empty-state hidden"><span class="empty-art">↗</span><h3>No transactions yet</h3><p>Your spending will show up here once you add an expense.</p><button class="btn-secondary" data-open-expense>＋ Add your first expense</button></div></div></section>
+        <section id="budgetsPage" class="page-section hidden"><div class="page-heading"><div><p class="eyebrow">SPEND WITH INTENTION</p><h1>Your budgets<span class="heading-period">.</span></h1><p class="subheading">A plan for the things you care about.</p></div><button id="budgetAddButton" class="btn-primary">＋ <span>Set a budget</span></button></div><div class="budget-summary-row"><article class="budget-summary"><span>PLANNED THIS MONTH</span><strong id="plannedTotal">—</strong></article><article class="budget-summary"><span>SPENT SO FAR</span><strong id="budgetSpentTotal">—</strong></article><article class="budget-summary"><span>LEFT TO SPEND</span><strong id="budgetRemaining">—</strong></article></div><div id="budgetCards" class="budget-cards"></div></section>
+      </div>
+    </section>
+  </div>
+
+<dialog id="expenseDialog" class="modal"><form id="expenseForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">KEEP TRACK</p><h2 id="expenseDialogTitle">Add an expense</h2></div><button class="modal-close" type="button" data-close="expenseDialog">×</button></div><input name="id" type="hidden"/><label class="field-label">What was it for?<input name="title" maxlength="100" minlength="3" placeholder="Expense title" required /></label><div class="form-grid"><label class="field-label">Amount (INR)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label><label class="field-label">Date<input name="expense_date" type="date" required /></label></div><div class="form-grid"><label class="field-label">Category ID<input name="category_id" type="number" min="1" step="1" required /><span class="optional">Use a category ID from your backend.</span></label><label class="field-label">Payment status<select name="is_paid"><option value="true">Paid</option><option value="false">Unpaid</option></select></label></div><label class="field-label">Note <span class="optional">(optional)</span><textarea name="description" maxlength="255" rows="2" placeholder="Add a note..."></textarea></label><div class="modal-actions"><button class="btn-secondary" type="button" data-close="expenseDialog">Cancel</button><button class="btn-primary" id="saveExpenseButton">Save expense <span>→</span></button></div></form></dialog>
+
+<dialog id="budgetDialog" class="modal"><form id="budgetForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">PLAN AHEAD</p><h2 id="budgetDialogTitle">Set a budget</h2></div><button class="modal-close" type="button" data-close="budgetDialog">×</button></div><input name="id" type="hidden"/><label class="field-label">Category ID<input name="category_id" type="number" min="1" step="1" required /><span class="optional">Use a category ID from your backend.</span></label><div class="form-grid"><label class="field-label">Monthly limit (INR)<input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></label><label class="field-label">Month<input name="month" type="month" required /></label></div><div class="modal-actions"><button class="btn-secondary" type="button" data-close="budgetDialog">Cancel</button><button class="btn-primary">Save budget <span>→</span></button></div></form></dialog>
+
+<dialog id="settingsDialog" class="modal"><form id="settingsForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Workspace settings</h2></div><button class="modal-close" type="button" data-close="settingsDialog">×</button></div><p class="settings-help">Set the API address for your backend. Category IDs are entered on expense and budget forms.</p><label class="field-label">Backend API URL<input name="apiBase" type="url" placeholder="Current site" required /></label><div class="modal-actions"><button class="btn-secondary" type="button" data-close="settingsDialog">Cancel</button><button class="btn-primary">Save settings <span>→</span></button></div></form></dialog>
+  <script src="./app.js"></script>
+</body>
+</html>

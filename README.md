@@ -2,21 +2,25 @@
 
 A backend Expense Tracker application built using **Python, FastAPI, SQLAlchemy 2.0, PostgreSQL, Alembic, and Docker**.
 
-The project started with in-memory storage and was later upgraded to PostgreSQL for persistent data storage. It was subsequently refactored using **Clean Architecture principles**, Repository Pattern, and Dependency Injection to separate business logic from framework and database-specific code.
+The project started with in-memory storage and was later upgraded to PostgreSQL for persistent data storage. It was subsequently refactored using **Clean Architecture principles**, Repository Pattern, and Dependency Injection.
+
+The application now also includes **JWT-based authentication, password hashing, and user-specific expense access**.
 
 ## 1. Project Overview
 
-The Expense Tracker API allows users to manage their expenses through RESTful API endpoints.
+The Expense Tracker API allows registered users to manage their personal expenses through RESTful API endpoints.
 
-The application supports CRUD operations:
+The application supports:
 
-- Create a new expense.
-- Retrieve all expenses.
-- Retrieve an expense by ID.
-- Update an existing expense.
-- Delete an expense.
+- User registration and login.
+- Password hashing using Argon2.
+- JWT-based authentication.
+- Protected API endpoints.
+- User-specific expense management.
+- Create, retrieve, update, and delete expenses.
+- PostgreSQL database integration.
 
-The project demonstrates backend development concepts, including REST API development, database integration, ORM, database migrations, Docker, and layered application architecture.
+The project demonstrates backend development concepts, including REST API development, database integration, ORM, database migrations, authentication, authorization, Docker, and layered application architecture.
 
 ## 2. Technologies Used
 
@@ -31,6 +35,9 @@ The project demonstrates backend development concepts, including REST API develo
 | Docker | Running PostgreSQL in a container |
 | Docker Compose | Managing database configuration |
 | pgAdmin 4 | Database management and visualization |
+| PyJWT | JWT token generation and verification |
+| pwdlib + Argon2 | Secure password hashing |
+| python-dotenv | Environment variable management |
 | Git & GitHub | Version control |
 
 ## 3. Project Structure
@@ -41,47 +48,54 @@ The project follows a layered structure inspired by **Clean Architecture**.
 expense-tracker/
 │
 ├── app/
-│   │
 │   ├── api/
-│   │   ├── __init__.py
 │   │   ├── expenses.py
+│   │   ├── auth.py
 │   │   └── dependencies.py
+│   │
+│   ├── core/
+│   │   └── security.py
 │   │
 │   ├── domain/
 │   │   └── entities/
-│   │       └── expense.py
+│   │       ├── expense.py
+│   │       └── user.py
 │   │
 │   ├── application/
 │   │   ├── ports/
-│   │   │   └── expense_repository.py
+│   │   │   ├── expense_repository.py
+│   │   │   └── user_repository.py
 │   │   │
 │   │   └── use_cases/
 │   │       ├── create_expense.py
 │   │       ├── get_expense.py
 │   │       ├── get_all_expenses.py
 │   │       ├── update_expense.py
-│   │       └── delete_expense.py
+│   │       ├── delete_expense.py
+│   │       ├── register_user.py
+│   │       └── login_user.py
 │   │
 │   ├── adapters/
 │   │   └── persistence/
-│   │       └── sqlalchemy_expense_repository.py
+│   │       ├── sqlalchemy_expense_repository.py
+│   │       └── sqlalchemy_user_repository.py
 │   │
 │   ├── db/
-│   │   ├── __init__.py
 │   │   ├── base.py
 │   │   └── database.py
 │   │
 │   ├── models/
-│   │   └── expense.py
+│   │   ├── expense.py
+│   │   └── user.py
 │   │
 │   ├── schemas/
-│   │   └── expense.py
+│   │   ├── expense.py
+│   │   └── user.py
 │   │
 │   └── main.py
 │
 ├── alembic/
 │   ├── versions/
-│   │   └── create_expenses_table.py
 │   └── env.py
 │
 ├── alembic.ini
@@ -97,137 +111,84 @@ expense-tracker/
 
 #### 1. `api/` – API Layer
 
-**Purpose:** Handles incoming HTTP requests and sends responses to clients.
+Handles incoming HTTP requests and sends responses to clients.
 
-Files:
+- `expenses.py`: Defines expense CRUD endpoints.
+- `auth.py`: Defines registration, login, and authenticated profile endpoints.
+- `dependencies.py`: Provides application use cases, database dependencies, and current-user authentication.
 
-- `expenses.py`: Defines the expense CRUD endpoints using FastAPI.
-- `dependencies.py`: Creates and provides application use cases through FastAPI dependency injection.
+#### 2. `core/` – Security
 
-This layer communicates with the Application Layer. It handles HTTP-specific responsibilities, such as request parameters and HTTP status codes.
+- `security.py`: Contains password hashing, password verification, JWT generation, and JWT decoding functionality.
 
-#### 2. `domain/` – Domain Layer
+#### 3. `domain/` – Domain Layer
 
-**Purpose:** Contains the core business entities of the application.
+Contains pure Python business entities.
 
-File:
+- `expense.py`: Defines the Expense entity.
+- `user.py`: Defines the User entity.
 
-- `entities/expense.py`: Defines the pure Python Expense entity.
+These entities are independent of FastAPI, SQLAlchemy, and Pydantic.
 
-The Domain Entity represents an expense independently of the database or web framework.
+#### 4. `application/` – Application Layer
 
-It does not depend on FastAPI, SQLAlchemy, or Pydantic.
+Contains business operations and repository interfaces.
 
-#### 3. `application/` – Application Layer
+**Ports:**
 
-**Purpose:** Contains the application's business operations and defines what the application needs from external systems.
+- `expense_repository.py`: Defines the Expense Repository interface.
+- `user_repository.py`: Defines the User Repository interface.
 
-It has two main folders:
-
-**`ports/`**
-
-- `expense_repository.py`: Defines the repository interface using an abstract base class.
-
-It specifies the database operations required by the application, such as `create()`, `get_by_id()`, `get_all()`, `update()`, and `delete()`.
-
-It defines *what operations are required*, not how they are implemented.
-
-**`use_cases/`**
-
-Contains individual classes responsible for specific application operations:
+**Use Cases:**
 
 | File | Responsibility |
 |---|---|
-| `create_expense.py` | Creates a new expense |
+| `create_expense.py` | Creates an expense |
 | `get_expense.py` | Retrieves an expense by ID |
-| `get_all_expenses.py` | Retrieves all expenses |
-| `update_expense.py` | Updates an existing expense |
+| `get_all_expenses.py` | Retrieves a user's expenses |
+| `update_expense.py` | Updates an expense |
 | `delete_expense.py` | Deletes an expense |
+| `register_user.py` | Registers a new user |
+| `login_user.py` | Authenticates a user and generates an access token |
 
-Each use case depends on the repository interface rather than directly accessing PostgreSQL or SQLAlchemy.
+#### 5. `adapters/` – Adapter Layer
 
-#### 4. `adapters/` – Adapter Layer
+Implements repository interfaces using SQLAlchemy.
 
-**Purpose:** Implements the interfaces defined by the Application Layer and connects the application to external technologies.
-
-File:
-
-- `persistence/sqlalchemy_expense_repository.py`
-
-This file implements the `ExpenseRepository` interface using SQLAlchemy.
-
-Its responsibilities include:
-
-- Performing database CRUD operations.
-- Converting Domain Entities into SQLAlchemy ORM objects.
-- Converting SQLAlchemy ORM objects back into Domain Entities.
-- Managing database persistence through SQLAlchemy sessions.
-
-This allows the application to use PostgreSQL without making the business logic directly dependent on SQLAlchemy.
-
-#### 5. `db/` – Database Configuration
-
-**Purpose:** Manages database connection and SQLAlchemy configuration.
-
-Files:
-
-- `base.py`: Provides the SQLAlchemy declarative base and model metadata.
-- `database.py`: Configures the database engine, session factory, and `get_db()` dependency.
+- `sqlalchemy_expense_repository.py`: Handles expense database operations.
+- `sqlalchemy_user_repository.py`: Handles user database operations.
 
 #### 6. `models/` – Database Models
 
-**Purpose:** Defines SQLAlchemy ORM models representing database tables.
+Contains SQLAlchemy ORM models.
 
-File:
-
-- `expense.py`: Defines the SQLAlchemy Expense model and its database columns.
-
-**Important distinction:**
-
-| File | Purpose |
-|---|---|
-| `domain/entities/expense.py` | Pure Python business entity |
-| `models/expense.py` | SQLAlchemy ORM model representing the database table |
-| `schemas/expense.py` | Pydantic models for API request and response validation |
-
-These three files represent different responsibilities and should not be treated as interchangeable.
+- `expense.py`: Represents the expenses table.
+- `user.py`: Represents the users table.
 
 #### 7. `schemas/` – Pydantic Schemas
 
-**Purpose:** Defines the structure and validation rules for API data.
+Defines API request and response structures.
 
-File:
+- `expense.py`: ExpenseCreate, ExpenseUpdate, and ExpenseResponse.
+- `user.py`: UserCreate and UserResponse.
 
-- `expense.py`: Contains schemas such as `ExpenseCreate`, `ExpenseUpdate`, and `ExpenseResponse`.
+#### 8. `db/` – Database Configuration
 
-These schemas validate incoming request data and define the response structure returned by the API.
+- `base.py`: Provides SQLAlchemy declarative base and model metadata.
+- `database.py`: Configures the database engine, session factory, and `get_db()` dependency.
 
-#### 8. `alembic/` – Database Migrations
+#### 9. `alembic/` – Database Migrations
 
-**Purpose:** Manages database schema changes over time.
+Manages database schema changes over time.
 
 - `versions/`: Stores migration scripts.
-- `env.py`: Configures Alembic to use the application's SQLAlchemy metadata.
-
-#### 9. Root Configuration Files
-
-| File | Purpose |
-|---|---|
-| `main.py` | Creates the FastAPI application and registers routers |
-| `alembic.ini` | Alembic configuration |
-| `compose.yaml` | Defines the PostgreSQL Docker service |
-| `requirements.txt` | Lists Python dependencies |
-| `.env` | Stores local environment variables |
-| `.env.example` | Provides an environment configuration template |
-| `.gitignore` | Excludes files such as `.env` and virtual environments from Git |
-
-**Architecture note:** The Domain and Application Layers should not directly import FastAPI or SQLAlchemy. Framework-specific and database-specific implementations belong in the outer layers.
+- `env.py`: Configures Alembic to use SQLAlchemy metadata.
 
 ## 4. Development Journey
 
 ### Phase 1: Initial CRUD API
 
-Started by creating a basic Expense Tracker API using FastAPI.
+Started with a basic FastAPI application.
 
 Implemented:
 
@@ -239,93 +200,239 @@ Implemented:
 - Create, Read, Update, and Delete operations.
 - API testing through Swagger UI.
 
-**Limitation:** Data stored in a Python dictionary was temporary and disappeared when the application restarted.
+**Limitation:** Data stored in a Python dictionary disappeared when the application restarted.
 
 ### Phase 2: PostgreSQL Integration
 
-Moved the application from in-memory storage to PostgreSQL.
+Moved from in-memory storage to PostgreSQL.
 
 Implemented:
 
-- PostgreSQL database setup using Docker.
+- PostgreSQL setup using Docker.
 - Docker Compose configuration.
-- Environment variable configuration using `.env`.
-- Database connection using SQLAlchemy.
+- Environment variables using `.env`.
+- SQLAlchemy database connection.
 - SQLAlchemy engine and session management.
 - Database dependency using `get_db()`.
-- SQLAlchemy ORM model for the Expense entity.
+- SQLAlchemy ORM model for expenses.
 
 The FastAPI application runs locally, while PostgreSQL runs inside Docker.
 
 ### Phase 3: Database Migrations with Alembic
-
-Integrated Alembic to manage database schema changes.
 
 Implemented:
 
 - Initialized Alembic.
 - Configured `alembic/env.py`.
 - Connected Alembic with SQLAlchemy metadata.
-- Created the initial migration for the `expenses` table.
-- Applied the migration using `alembic upgrade head`.
-- Verified the database tables and migration version.
-
-**Create migration:**
-
-```bash
-alembic revision --autogenerate -m "create expenses table"
-```
-
-**Apply migration:**
-
-```bash
-alembic upgrade head
-```
-
-**Check current migration:**
-
-```bash
-alembic current
-```
-
-Alembic manages database structure changes, such as creating tables and modifying columns.
+- Created migration for the expenses table.
+- Applied migrations using `alembic upgrade head`.
+- Verified database tables and migration version.
 
 ### Phase 4: Clean Architecture Refactoring
 
-Refactored the application to separate business logic from FastAPI and SQLAlchemy.
-
 Implemented:
 
-- Created a pure Python Domain Entity.
-- Created the Expense Repository interface (Port).
-- Implemented the SQLAlchemy Expense Repository (Adapter).
-- Created separate application use cases for CRUD operations.
-- Introduced Dependency Injection for providing use cases.
-- Refactored API endpoints to communicate with use cases.
-- Separated Domain Entities, ORM Models, and Pydantic Schemas.
-- Applied the Repository Pattern.
+- Pure Python Domain Entity.
+- Expense Repository interface (Port).
+- SQLAlchemy Expense Repository (Adapter).
+- Separate application use cases for CRUD operations.
+- Dependency Injection.
+- Refactored API endpoints.
+- Separation of Domain Entities, ORM Models, and Pydantic Schemas.
+- Repository Pattern.
 
 **Main objective:** Business logic should not directly depend on FastAPI or SQLAlchemy.
 
-### Phase 5: API and Database Verification
+### Phase 5: JWT Authentication and User Access
 
-Tested the API through Swagger UI and verified database records through pgAdmin 4.
+Introduced user authentication and authorization to support multiple users.
 
-The CRUD endpoints are designed to support:
+#### 5.1 User Database Model
 
-- Expense creation.
-- Retrieving all expenses.
-- Retrieving individual expenses.
-- Updating expenses.
-- Deleting expenses.
+Created a User SQLAlchemy model with:
+
+| Field | Description |
+|---|---|
+| id | Primary key |
+| email | Unique user email |
+| hashed_password | Securely hashed password |
+| is_active | User account status |
+
+Added a `user_id` foreign key to the Expense model to associate expenses with their owners.
+
+Relationship:
+
+- One user can have multiple expenses.
+- Each expense belongs to a user.
+
+#### 5.2 Password Hashing
+
+Implemented password hashing using `pwdlib` with Argon2.
+
+The application does not store plain-text passwords.
+
+Implemented functions:
+
+- `hash_password()`
+- `verify_password()`
+
+Password verification compares the submitted password with the stored hash.
+
+#### 5.3 User Registration
+
+Implemented the registration endpoint.
+
+Features:
+
+- Accepts email and password.
+- Validates input using Pydantic.
+- Checks whether the email is already registered.
+- Hashes the password before saving.
+- Stores the new user in PostgreSQL.
+
+#### 5.4 JWT Authentication
+
+Implemented JWT-based authentication using PyJWT.
+
+Configuration is stored in environment variables:
+
+```env
+SECRET_KEY=your_secret_key
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+```
+
+Implemented:
+
+- `create_access_token()`
+- `decode_access_token()`
+
+After successful login, the application generates an access token containing the user's identity in the `sub` claim.
+
+The token has an expiration time.
+
+#### 5.5 Login
+
+Implemented the login endpoint using FastAPI's `OAuth2PasswordRequestForm`.
+
+Login process:
+
+1. User submits email and password.
+2. Backend retrieves the user using the email.
+3. Backend verifies the password against the stored hash.
+4. Backend checks whether the account is active.
+5. Backend generates a JWT access token.
+6. Token is returned to the client.
+
+Example login response:
+
+```json
+{
+    "access_token": "your_jwt_access_token",
+    "token_type": "bearer"
+}
+```
+
+#### 5.6 Current User Authentication
+
+Implemented `get_current_user()` as a FastAPI dependency.
+
+Its responsibilities:
+
+- Extracts the Bearer token from the Authorization header.
+- Decodes and validates the JWT.
+- Extracts the user ID from the token.
+- Retrieves the corresponding user from PostgreSQL.
+- Checks whether the user account is active.
+- Returns the authenticated user.
+
+Invalid or expired tokens are rejected with HTTP `401 Unauthorized`.
+
+#### 5.7 Current User Profile
+
+Implemented:
+
+`GET /api/auth/me`
+
+This protected endpoint returns information about the currently authenticated user.
+
+Example response:
+
+```json
+{
+    "id": 1,
+    "email": "user@example.com",
+    "is_active": true
+}
+```
+
+#### 5.8 Per-User Expense Access
+
+Updated the Expense Domain Entity, Repository interface, SQLAlchemy repository, use cases, and API endpoints to support user-specific expense access.
+
+The authenticated user's ID is obtained from the JWT rather than accepting `user_id` from the client.
+
+Implemented ownership-based operations:
+
+- Create: Associates a new expense with the authenticated user.
+- Read all: Retrieves only expenses belonging to the authenticated user.
+- Read one: Retrieves an expense only if it belongs to the authenticated user.
+- Update: Updates only the authenticated user's expense.
+- Delete: Deletes only the authenticated user's expense.
+
+Repository queries filter by both expense ID and user ID where applicable.
+
+If a user tries to access another user's expense, the API returns `404 Not Found`.
+
+This prevents users from accessing or modifying each other's expense records through the API.
+
+**Authentication and authorization flow:**
+
+```text
+User
+ |
+ | Register / Login
+ v
+FastAPI Auth API
+ |
+ v
+Password Verification
+ |
+ v
+JWT Access Token
+ |
+ v
+Client Stores Token
+ |
+ | Authorization: Bearer <token>
+ v
+Protected Expense API
+ |
+ v
+get_current_user()
+ |
+ | Validate JWT and identify user
+ v
+Expense Use Case
+ |
+ | Pass authenticated user_id
+ v
+Expense Repository
+ |
+ | Filter records by user_id
+ v
+PostgreSQL
+```
+
+**Important security principle:** The backend determines ownership using the authenticated user's identity. The client cannot choose another user's ID to access their expenses.
 
 ## 5. Expense Data Model
-
-The Expense entity contains the following fields:
 
 | Field | Data Type | Description |
 |---|---|---|
 | id | Integer | Primary key |
+| user_id | Integer | Foreign key referencing users |
 | title | String | Expense title |
 | amount | Decimal / Numeric(12,2) | Expense amount |
 | category | String | Expense category |
@@ -344,6 +451,8 @@ Example expense:
 }
 ```
 
+The `user_id` is assigned by the backend from the authenticated user. It is not required in the expense request body.
+
 ## 6. API Endpoints
 
 Base URL:
@@ -352,29 +461,50 @@ Base URL:
 http://127.0.0.1:8000
 ```
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/expenses/` | Create an expense |
-| GET | `/expenses/` | Retrieve all expenses |
-| GET | `/expenses/{expense_id}` | Retrieve expense by ID |
-| PUT | `/expenses/{expense_id}` | Update an expense |
-| DELETE | `/expenses/{expense_id}` | Delete an expense |
+### Authentication Endpoints
 
-### Swagger Documentation
+| Method | Endpoint | Description | Authentication |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register a new user | No |
+| POST | `/api/auth/login` | Login and receive JWT | No |
+| GET | `/api/auth/me` | Retrieve current user profile | Yes |
 
-After starting the application, open:
+### Expense Endpoints
+
+| Method | Endpoint | Description | Authentication |
+|---|---|---|---|
+| POST | `/api/expenses/` | Create an expense | Yes |
+| GET | `/api/expenses/` | Retrieve own expenses | Yes |
+| GET | `/api/expenses/{expense_id}` | Retrieve own expense by ID | Yes |
+| PUT | `/api/expenses/{expense_id}` | Update own expense | Yes |
+| DELETE | `/api/expenses/{expense_id}` | Delete own expense | Yes |
+
+### Authentication in Swagger UI
+
+Open:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-Use Swagger UI to explore and test the API endpoints.
+Use the Authorize button to authenticate through the configured OAuth2 password flow.
+
+Enter:
+
+- Username: Registered email address.
+- Password: Registered password.
+
+Swagger obtains the JWT from the login endpoint and automatically attaches it to protected API requests.
+
+The application uses the Bearer token scheme:
+
+```http
+Authorization: Bearer <access_token>
+```
 
 ## 7. Database Configuration
 
 PostgreSQL runs inside a Docker container.
-
-The application connects to the database through environment variables.
 
 Example `.env` configuration:
 
@@ -384,11 +514,15 @@ POSTGRES_USER=expense_user
 POSTGRES_PASSWORD=your_password
 POSTGRES_PORT=5434
 POSTGRES_HOST=localhost
+
+SECRET_KEY=your_secret_key
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
 ```
 
 The actual `.env` file is excluded from Git using `.gitignore`.
 
-A `.env.example` file is provided as a configuration template.
+A `.env.example` file provides a configuration template without exposing real credentials.
 
 ### Docker Compose
 
@@ -409,8 +543,6 @@ Check PostgreSQL connection:
 ```bash
 pg_isready -h localhost -p 5434
 ```
-
-The database uses a Docker named volume to retain its data across container restarts.
 
 ## 8. Running the Project Locally
 
@@ -448,7 +580,13 @@ pip install -r requirements.txt
 
 Create a `.env` file using `.env.example` as a reference.
 
-Update the database credentials as required.
+Configure database credentials and JWT settings.
+
+Generate a secure JWT secret key, for example:
+
+```bash
+openssl rand -hex 32
+```
 
 ### Step 6: Start PostgreSQL
 
@@ -474,22 +612,29 @@ uvicorn app.main:app --reload
 http://127.0.0.1:8000/docs
 ```
 
+Register an account, log in, authorize Swagger, and use the protected expense endpoints.
+
 ## 9. Important Concepts Practiced
 
 - REST API architecture.
 - FastAPI routers and dependency injection.
 - Pydantic validation.
-- Separation of API, Domain, Application, and Adapter layers.
 - Clean Architecture principles.
 - Repository Pattern.
 - Ports and Adapters.
+- Domain Entities and Use Cases.
 - SQLAlchemy ORM.
-- Database connections and sessions.
 - PostgreSQL database management.
 - Alembic migrations and schema versioning.
-- Docker images and containers.
-- Docker Compose configuration.
+- Docker and Docker Compose.
 - Environment variables and `.env` management.
+- Password hashing using Argon2.
+- JWT authentication.
+- OAuth2 password flow.
+- Bearer token authentication.
+- FastAPI dependency-based authentication.
+- User-specific data access and ownership checks.
+- HTTP status codes and API error handling.
 - Git branches, commits, and remote repositories.
 - API testing using Swagger UI.
 - Database verification using pgAdmin.
@@ -500,27 +645,38 @@ http://127.0.0.1:8000/docs
 
 - Initial FastAPI CRUD implementation.
 - PostgreSQL integration.
-- SQLAlchemy ORM model.
+- SQLAlchemy ORM models.
 - Database connection and session management.
-- Alembic initialization and initial migration.
-- Database-backed CRUD repository.
-- Domain Entity and Repository interface.
-- Separate application use cases for CRUD operations.
-- SQLAlchemy repository adapter.
-- FastAPI dependency injection for use cases.
-- Refactored API routes.
-- Docker Compose configuration for PostgreSQL.
+- Alembic initialization and migrations.
+- Clean Architecture refactoring.
+- Domain Entities and Repository interfaces.
+- Separate application use cases.
+- SQLAlchemy repository adapters.
+- FastAPI dependency injection.
+- User database model.
+- Password hashing using Argon2.
+- User registration.
+- JWT token generation and verification.
+- User login.
+- Current-user authentication dependency.
+- Protected current-user profile endpoint.
+- User ownership integration across expense entities, repositories, use cases, and API endpoints.
+
+**Remaining verification:**
+
+- Complete two-user isolation tests for all expense endpoints.
+- Verify that users cannot read, update, or delete another user's expenses.
+- Handle existing expenses with a NULL `user_id` before enforcing non-null ownership at the database level.
+- Add automated tests using Pytest.
 
 **Potential future improvements:**
 
-- Add automated tests using Pytest.
-- Implement user authentication and authorization.
-- Add user-wise expense management.
-- Implement filtering, sorting, and pagination.
-- Add expense summaries and monthly reports.
-- Implement database relationships and foreign keys.
+- Filtering, sorting, and pagination.
+- Expense summaries and monthly reports.
+- Automated testing and test coverage.
 - Containerize the FastAPI application.
-- Add CI/CD automation.
+- CI/CD automation.
+- Additional account-management functionality.
 
 ## 11. Repository
 
@@ -530,7 +686,43 @@ GitHub: https://github.com/Debjit9734/Expense-Tracker
 
 **Project:** Expense Tracker API  
 **Purpose:** Hands-on Backend Development Practice  
-**Current Architecture:** Clean Architecture (FastAPI + SQLAlchemy + PostgreSQL)  
+**Architecture:** Clean Architecture  
+**Backend:** Python + FastAPI  
+**ORM:** SQLAlchemy 2.0  
 **Database:** PostgreSQL (Docker)  
-**Database Migration Tool:** Alembic  
+**Migrations:** Alembic  
+**Authentication:** JWT + OAuth2 Password Flow  
+**Password Hashing:** Argon2  
 **Design Patterns:** Repository Pattern and Dependency Injection
+
+## 12. Recent Updates — December 14, 2026
+
+This section records the latest project additions. Earlier README content is retained.
+
+### Redis caching
+
+- Added a Redis cache adapter behind the `CacheRepository` port.
+- Monthly expense summaries are cached per user, year, month, and optional category for five minutes.
+- Creating, updating, or deleting an expense clears that user's cached monthly summaries so later requests can reload current data.
+- Redis runs through the existing Docker Compose configuration. Start it with `docker compose up -d redis`.
+- The connection URL can be configured with `REDIS_URL`; it defaults to `redis://localhost:6379/0`.
+
+### Frontend
+
+- Added a separate `frontend/` folder with a responsive HTML, CSS, and JavaScript application styled with Tailwind CSS from its CDN.
+- The interface supports account registration and login, a monthly spending dashboard, transaction creation/editing/deletion, and monthly budget management.
+- Amounts are formatted as Indian rupees (INR).
+- The frontend includes a small Python static server and same-origin API proxy, so the backend does not need CORS changes. The proxy forwards requests to `http://127.0.0.1:8000` by default; edit `API_ORIGIN` in `frontend/server.py` to use another backend address.
+- The backend requires category IDs for expenses and budgets but does not provide a category-list endpoint. Enter IDs that exist in the database; category names in summaries come from backend responses.
+
+To run the frontend, start the API as described above and run this from the repository root in another terminal:
+
+```bash
+python frontend/server.py
+```
+
+Then open `http://127.0.0.1:5500` in a browser. More frontend notes are in [frontend/README.md](frontend/README.md).
+
+### Database schema reference
+
+See [`schema.sql`](schema.sql) for the current PostgreSQL tables, columns, keys, relationships, indexes, and constraints. It is a readable schema reference; use Alembic migrations to apply schema changes to an application database.

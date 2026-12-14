@@ -27,6 +27,15 @@ from app.domain.entities.user import User
 
 from app.application.use_cases.login_user import LoginUserUseCase
 
+from app.db.redis import redis_client
+from app.adapters.cache.redis_cache_repository import (
+    RedisCacheRepository
+)
+from app.application.use_cases.get_monthly_expense_summary import (
+    GetMonthlyExpenseSummaryUseCase
+)
+
+
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/api/auth/login"
 )
@@ -34,8 +43,14 @@ oauth2_scheme = OAuth2PasswordBearer(
 def get_create_expense_use_case(
     db: Session = Depends(get_db)
 ) -> CreateExpenseUseCase:
+
     repository = SQLAlchemyExpenseRepository(db)
-    return CreateExpenseUseCase(repository)
+    cache_repository = RedisCacheRepository(redis_client)
+
+    return CreateExpenseUseCase(
+        repository=repository,
+        cache_repository=cache_repository
+    )
 
 
 def get_expense_use_case(
@@ -55,15 +70,26 @@ def get_all_expenses_use_case(
 def get_update_expense_use_case(
     db: Session = Depends(get_db)
 ) -> UpdateExpenseUseCase:
-    repository = SQLAlchemyExpenseRepository(db)
-    return UpdateExpenseUseCase(repository)
 
+    repository = SQLAlchemyExpenseRepository(db)
+    cache_repository = RedisCacheRepository(redis_client)
+
+    return UpdateExpenseUseCase(
+        repository=repository,
+        cache_repository=cache_repository
+    )
 
 def get_delete_expense_use_case(
     db: Session = Depends(get_db)
 ) -> DeleteExpenseUseCase:
+
     repository = SQLAlchemyExpenseRepository(db)
-    return DeleteExpenseUseCase(repository)
+    cache_repository = RedisCacheRepository(redis_client)
+
+    return DeleteExpenseUseCase(
+        repository=repository,
+        cache_repository=cache_repository
+    )
     
 def get_register_user_use_case(
     db: Session = Depends(get_db)
@@ -112,3 +138,16 @@ def get_current_user(
         raise credentials_exception
 
     return user
+
+
+def get_monthly_expense_summary_use_case(
+    db: Session = Depends(get_db)
+) -> GetMonthlyExpenseSummaryUseCase:
+
+    expense_repository = SQLAlchemyExpenseRepository(db)
+    cache_repository = RedisCacheRepository(redis_client)
+
+    return GetMonthlyExpenseSummaryUseCase(
+        repository=expense_repository,
+        cache_repository=cache_repository
+    )

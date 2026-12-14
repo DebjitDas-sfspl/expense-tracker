@@ -1,19 +1,30 @@
 
 from fastapi import APIRouter, HTTPException, status, Depends
 
+from app.adapters.persistence.sqlalchemy_expense_repository import SQLAlchemyExpenseRepository
+from sqlalchemy.orm import Session
+from app.db.database import get_db
+from app.application.use_cases.get_all_expenses import GetAllExpensesUseCase
+from app.application.use_cases.get_monthly_expense_summary import (
+    GetMonthlyExpenseSummaryUseCase
+)
+from app.schemas.expense_summary import MonthlyExpenseSummary
+
 from app.schemas.expense import (
     ExpenseCreate,
     ExpenseUpdate,
     ExpenseResponse
 )
-
+from datetime import date
+from fastapi import Query
 from app.api.dependencies import (
     get_current_user,
     get_create_expense_use_case,
     get_expense_use_case,
     get_all_expenses_use_case,
     get_update_expense_use_case,
-    get_delete_expense_use_case
+    get_delete_expense_use_case,
+    get_monthly_expense_summary_use_case
 )
 
 from app.domain.entities.user import User
@@ -52,13 +63,66 @@ def create_expense(
     "/",
     response_model=list[ExpenseResponse]
 )
+@router.get("/", response_model=list[ExpenseResponse])
 def get_all_expenses(
+    date_from: date | None = None,
+    date_to: date | None = None,
+    category_id: int | None = Query(default=None, gt=0),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    repository = SQLAlchemyExpenseRepository(db)
+    use_case = GetAllExpensesUseCase(repository)
+
+    try:
+        return use_case.execute(
+            user_id=current_user.id,
+            date_from=date_from,
+            date_to=date_to,
+            category_id=category_id,
+            skip=skip,
+            limit=limit
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+@router.get(
+    "/summary/monthly",
+    response_model=MonthlyExpenseSummary
+)
+def get_monthly_expense_summary(
+    year: int = Query(..., ge=2000, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    category_id: int | None = Query(default=None, gt=0),
     current_user: User = Depends(get_current_user),
-    use_case: GetAllExpensesUseCase = Depends(
-        get_all_expenses_use_case
+    use_case: GetMonthlyExpenseSummaryUseCase = Depends(
+        get_monthly_expense_summary_use_case
     )
 ):
-    return use_case.execute(user_id=current_user.id)
+    try:
+        summary = use_case.execute(
+            user_id=current_user.id,
+            year=year,
+            month=month,
+            category_id=category_id
+        )
+
+        return {
+            "year": year,
+            "month": month,
+            **summary
+        }
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
 
 
 # GET EXPENSE BY ID
@@ -136,3 +200,4 @@ def delete_expense(
         )
 
     return {"message": "Expense deleted successfully"}
+

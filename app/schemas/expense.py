@@ -1,6 +1,6 @@
 
 from decimal import Decimal
-
+from datetime import date
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field, ConfigDict
 class ExpenseCreate(BaseModel):
     title: str = Field(min_length=3, max_length=100)
     amount: Decimal = Field(gt=0)
-    category: str = Field(min_length=1, max_length=100)
+    expense_date: date
+    category_id: int = Field(gt=0)
     description: str | None = Field(default=None, max_length=255)
     is_paid: bool = False
 
@@ -17,7 +18,8 @@ class ExpenseCreate(BaseModel):
 class ExpenseUpdate(BaseModel):
     title: str = Field(min_length=3, max_length=100)
     amount: Decimal = Field(gt=0)
-    category: str = Field(min_length=1, max_length=100)
+    expense_date: date
+    category_id: int = Field(gt=0)
     description: str | None = Field(default=None, max_length=255)
     is_paid: bool = False
 
@@ -27,7 +29,8 @@ class ExpenseResponse(BaseModel):
     id: int
     title: str
     amount: Decimal
-    category: str
+    expense_date: date
+    category_id: int
     description: str | None
     is_paid: bool
 

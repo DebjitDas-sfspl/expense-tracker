@@ -1,7 +1,7 @@
-
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import String, Numeric, Boolean, ForeignKey
+from sqlalchemy import String, Numeric, Boolean, ForeignKey, Date
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -26,10 +26,9 @@ class Expense(Base):
         nullable=False
     )
 
-    category: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False
-    )
+    expense_date: Mapped[date] = mapped_column(Date, nullable=False)
+
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), nullable=False, index=True)
 
     description: Mapped[str | None] = mapped_column(
         String(255),
@@ -44,5 +43,5 @@ class Expense(Base):
 
     user_id: Mapped[int] = mapped_column(
     ForeignKey("users.id"),
-    nullable=True
+    nullable=False
     )
